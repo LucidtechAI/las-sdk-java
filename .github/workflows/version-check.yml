@@ -10,15 +10,37 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v2
+      # The pull request's merge commit, with the base branch as its first parent
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
-      - name: Fetch repo
-        run: git fetch
-
+      # A released version can't change, so changes to the published library need a version that isn't released
+      # yet. Other changes, such as to docs, tests and CI, need no new version.
       - name: Version check
         run: |
-          if [ -z $(git diff origin/master HEAD -- gradle.properties | grep version)]
-          then
-            echo "You should probably update version number"
-            exit 1
+          changed=$(git diff --name-only HEAD^1 HEAD -- src/main build.gradle)
+          if [ -z "$changed" ]; then
+            echo "The published library is unchanged, so no new version is needed"
+            exit 0
           fi
+
+          version=$(sed -n 's/^version=//p' gradle.properties)
+          pom=https://repo1.maven.org/maven2/ai/lucidtech/las-sdk-java/$version/las-sdk-java-$version.pom
+          status=$(curl -s -o /dev/null -w '%{http_code}' "$pom")
+          case $status in
+            404)
+              echo "Version $version is not released yet, so it can include the changes to:"
+              echo "$changed"
+              ;;
+            200)
+              echo "::error file=gradle.properties::Version $version is already released, update the version in gradle.properties"
+              echo "The published library changes in:"
+              echo "$changed"
+              exit 1
+              ;;
+            *)
+              echo "::error::Could not check whether version $version is released, Maven Central answered $status"
+              exit 1
+              ;;
+          esac
