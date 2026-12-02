@@ -1,5 +1,12 @@
 # Changelog 
 
+## Version 4.0.1 - 2026-12-02
+
+- Updated org.json:json to 20260814 (CVE-2022-45688, CVE-2023-5072, CVE-2026-59171)
+- Updated org.apache.httpcomponents:httpclient to 4.5.14 (CVE-2020-13956)
+- Replaced org.apache.commons:commons-io 1.3.2 with commons-io:commons-io 2.22.0 (CVE-2021-29425)
+- Updated junit to 4.13.2 in tests (CVE-2020-15250)
+
 ## Version 4.0.0 - 2021-10-22
 
 - Removed apiKey from Credentials
