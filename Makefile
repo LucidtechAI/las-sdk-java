@@ -1,14 +1,19 @@
 .PHONY: *
 
+VERSION := $(shell sed -n 's/^version=//p' gradle.properties)
+
 build:
 	./gradlew build
 
 test:
 	./gradlew --info test
 
-publish:
-	./gradlew clean test
-	./gradlew clean uploadArchives
+bundle:
+	./gradlew clean publish
+	cd build/staging-deploy && zip -qr ../central-bundle.zip ai/lucidtech/las-sdk-java/$(VERSION)
+
+publish: bundle
+	./upload-to-central.sh build/central-bundle.zip las-sdk-java-$(VERSION)
 
 java-docs:
 	./gradlew clean javadocJar
