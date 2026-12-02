@@ -25,22 +25,17 @@ jobs:
             exit 0
           fi
 
+          # A released version is known by its release tag, v<version>. Maven Central can't be asked reliably, as it
+          # rate limits the IP addresses that GitHub's runners share
           version=$(sed -n 's/^version=//p' gradle.properties)
-          pom=https://repo1.maven.org/maven2/ai/lucidtech/las-sdk-java/$version/las-sdk-java-$version.pom
-          status=$(curl -s -o /dev/null -w '%{http_code}' "$pom")
-          case $status in
-            404)
-              echo "Version $version is not released yet, so it can include the changes to:"
-              echo "$changed"
-              ;;
-            200)
-              echo "::error file=gradle.properties::Version $version is already released, update the version in gradle.properties"
-              echo "The published library changes in:"
-              echo "$changed"
-              exit 1
-              ;;
-            *)
-              echo "::error::Could not check whether version $version is released, Maven Central answered $status"
-              exit 1
-              ;;
-          esac
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "::error file=gradle.properties::Version $version is already released, update the version in gradle.properties"
+            echo "The published library changes in:"
+            echo "$changed"
+            exit 1
+          elif [ $? -ne 2 ]; then
+            echo "::error::Could not list the release tags to check whether version $version is released"
+            exit 1
+          fi
+          echo "Version $version is not released yet, so it can include the changes to:"
+          echo "$changed"
