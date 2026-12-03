@@ -1,0 +1,6 @@
+# JitPack builds a version the first time it is requested, which the Publish workflow does for each GitHub release
+jdk:
+  - openjdk8
+# The tests need the mock API in Docker, so they run in CI on every pull request instead
+install:
+  - ./gradlew publishToMavenLocal

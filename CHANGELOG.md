@@ -6,6 +6,7 @@
 - Updated org.apache.httpcomponents:httpclient to 4.5.14 (CVE-2020-13956)
 - Replaced org.apache.commons:commons-io 1.3.2 with commons-io:commons-io 2.22.0 (CVE-2021-29425)
 - Updated junit to 4.13.2 in tests (CVE-2020-15250)
+- Published on JitPack as com.github.LucidtechAI:las-sdk-java instead of on Maven Central, see the README
 
 ## Version 4.0.0 - 2021-10-22
 

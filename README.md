@@ -4,6 +4,46 @@
 
 [Link to docs](https://docs.lucidtech.ai/java/v1/index.html)
 
+## Installation
+
+Releases from 4.0.1 on are served by [JitPack](https://jitpack.io/#LucidtechAI/las-sdk-java). Earlier versions are on
+Maven Central as `ai.lucidtech:las-sdk-java`.
+
+With Gradle:
+
+```gradle
+repositories {
+    mavenCentral()
+    maven {
+        url 'https://jitpack.io'
+        content { includeGroup 'com.github.LucidtechAI' }
+    }
+}
+
+dependencies {
+    implementation 'com.github.LucidtechAI:las-sdk-java:v4.0.1'
+}
+```
+
+With Maven:
+
+```xml
+<repositories>
+    <repository>
+        <id>jitpack.io</id>
+        <url>https://jitpack.io</url>
+    </repository>
+</repositories>
+
+<dependencies>
+    <dependency>
+        <groupId>com.github.LucidtechAI</groupId>
+        <artifactId>las-sdk-java</artifactId>
+        <version>v4.0.1</version>
+    </dependency>
+</dependencies>
+```
+
 ## Usage
 
 ### Preconditions
@@ -95,3 +135,14 @@ $ pmd -d . -R ruleset.xml
 ```sh
 $ make publish
 ```
+
+## Publishing
+
+1. Merge a pull request that updates `version` in gradle.properties and the changelog.
+2. Publish a GitHub release whose tag is the version prefixed with `v`, such as `v4.0.1`.
+
+The [Publish workflow](.github/workflows/publish.yml) then checks that the tag is the version and has JitPack build
+the release from the tag, as set up in [jitpack.yml](jitpack.yml). If the build fails, the workflow prints JitPack's
+build log, and the fix is released as a new version. JitPack keeps what it built for a tag, and freezes it after 7 days.
+
+`make install` installs the library in your local Maven repository, as JitPack does.
