@@ -6,9 +6,8 @@ build:
 test:
 	./gradlew --info test
 
-publish:
-	./gradlew clean test
-	./gradlew clean uploadArchives
+install:
+	./gradlew publishToMavenLocal
 
 java-docs:
 	./gradlew clean javadocJar

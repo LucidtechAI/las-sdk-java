@@ -1,7 +1,6 @@
 plugins {
     id 'java'
-    id 'maven'
-    id 'signing'
+    id 'maven-publish'
 }
 
 group = 'ai.lucidtech'
@@ -27,42 +26,20 @@ test {
     }
 }
 
-task javadocJar(type: Jar) {
-    classifier = 'javadoc'
-    from javadoc
+java {
+    withJavadocJar()
+    withSourcesJar()
 }
 
-task sourcesJar(type: Jar) {
-    classifier = 'sources'
-    from sourceSets.main.allSource
-}
+// JitPack builds a release from its tag and serves what publishToMavenLocal installs, see jitpack.yml
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            artifactId = archivesBaseName
+            from components.java
 
-artifacts {
-    archives javadocJar, sourcesJar
-}
-
-signing {
-    required { !version.endsWith('SNAPSHOT') && gradle.taskGraph.hasTask('uploadArchives') }
-    sign configurations.archives
-}
-
-uploadArchives {
-    repositories {
-        mavenDeployer {
-            beforeDeployment { MavenDeployment deployment -> signing.signPom(deployment) }
-
-            if (project.hasProperty('ossrhUsername') && project.hasProperty('ossrhPassword')) {
-                repository(url: 'https://oss.sonatype.org/service/local/staging/deploy/maven2/') {
-                    authentication(userName: ossrhUsername, password: ossrhPassword)
-                }
-
-                snapshotRepository(url: 'https://oss.sonatype.org/content/repositories/snapshots/') {
-                    authentication(userName: ossrhUsername, password: ossrhPassword)
-                }
-            }
-
-            pom.project {
-                name = "${project.group}:${project.name}"
+            pom {
+                name = "${project.group}:${archivesBaseName}"
                 packaging = 'jar'
                 description = 'Java SDK for Lucidtech AI Services'
                 url = 'https://lucidtech.ai'

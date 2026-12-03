@@ -1,0 +1,51 @@
+name: Publish
+
+on:
+  release:
+    types: [ published ]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check that the release tag is the version
+        run: |
+          version=$(sed -n 's/^version=//p' gradle.properties)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Release tag $GITHUB_REF_NAME should be v$version, the version in gradle.properties"
+            exit 1
+          fi
+
+      # JitPack builds a version the first time it is requested, and the request returns once the build is done. It is
+      # requested here so that the release is built from its tag now, and a failed build shows up on the release
+      # instead of for the first user. A request that times out or fails on JitPack's side is repeated.
+      - name: Build the release on JitPack
+        run: |
+          dir=https://jitpack.io/com/github/LucidtechAI/las-sdk-java/$GITHUB_REF_NAME
+          for _ in $(seq 10); do
+            code=$(curl -sS -m 600 -o /dev/null -w '%{http_code}' "$dir/las-sdk-java-$GITHUB_REF_NAME.pom" || true)
+            if [ "$code" = 200 ]; then
+              echo "Built com.github.LucidtechAI:las-sdk-java:$GITHUB_REF_NAME, see $dir/build.log"
+              exit 0
+            fi
+            status=$(curl -sS "https://jitpack.io/api/builds/com.github.LucidtechAI/las-sdk-java/$GITHUB_REF_NAME" |
+              python3 -c 'import json, sys; print(json.load(sys.stdin)["status"])' || true)
+            if [ "$status" = Error ]; then
+              curl -sS "$dir/build.log" || true
+              echo "::error::JitPack failed to build $GITHUB_REF_NAME, see the build log above"
+              exit 1
+            fi
+            echo "The POM request returned ${code:-nothing} and the build status is ${status:-unknown}, trying again"
+            sleep 30
+          done
+          echo "::error::JitPack did not build $GITHUB_REF_NAME, see https://jitpack.io/#LucidtechAI/las-sdk-java"
+          exit 1
