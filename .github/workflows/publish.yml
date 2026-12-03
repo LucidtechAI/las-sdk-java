@@ -14,7 +14,10 @@ jobs:
     timeout-minutes: 75
 
     steps:
+      # With all history, to check that the release is of a commit on master
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-java@v4
         with:
@@ -26,6 +29,14 @@ jobs:
           version=$(sed -n 's/^version=//p' gradle.properties)
           if [ "$GITHUB_REF_NAME" != "v$version" ]; then
             echo "Release tag $GITHUB_REF_NAME should be v$version, the version in gradle.properties"
+            exit 1
+          fi
+
+      # Only reviewed code that passed CI is released
+      - name: Check that the release is of a commit on master
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/master; then
+            echo "Release tag $GITHUB_REF_NAME is on commit $(git rev-parse HEAD), which isn't on master"
             exit 1
           fi
 
