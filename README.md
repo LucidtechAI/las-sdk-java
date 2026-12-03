@@ -81,17 +81,28 @@ $ pmd -d . -R ruleset.xml
 
 ## Publishing
 
-### Prerequisites
+Releases are published to Maven Central by the [Publish workflow](.github/workflows/publish.yml) when a GitHub
+release is published. The release's tag must be the version in gradle.properties prefixed with `v`, such as `v4.0.1`.
 
-* Gradle [help](https://docs.gradle.org/current/userguide/userguide.html)
-* PGP key [help](https://central.sonatype.org/pages/working-with-pgp-signatures.html)
-* gradle.properties [help](https://central.sonatype.org/pages/gradle.html)
-* GRADLE_USER_HOME defined to point at directory containing above file
-* Adjust version in gradle.properties in project root
-* Use suffix "-SNAPSHOT" in version to test publish before publishing to production repo. (0.0.1-SNAPSHOT etc)
+The workflow runs in the `maven-central` environment, which holds these secrets:
 
-### Usage
+* `CENTRAL_USERNAME` and `CENTRAL_PASSWORD`: a user token from [the Central Portal](https://central.sonatype.com/account)
+  for an account with access to the `ai.lucidtech` namespace
+* `SIGNING_KEY` and `SIGNING_PASSWORD`: the ASCII-armored private PGP key that signs the release, and its passphrase.
+  Its public key must be on a public keyserver, such as keyserver.ubuntu.com
+
+If the workflow fails, first look for the deployment in [the Portal](https://central.sonatype.com/publishing/deployments),
+as one it accepted may still be published. If the version wasn't published, delete the GitHub release and its tag,
+merge the fix, and publish the release again. Until the tag is deleted, the version check treats the version as
+released, and re-running the workflow builds the tagged commit without the fix.
+
+To publish from your own machine instead, set the same four values as environment variables, with
+`ORG_GRADLE_PROJECT_signingKey` and `ORG_GRADLE_PROJECT_signingPassword` for the key, and run:
 
 ```sh
 $ make publish
 ```
+
+Then push the tag `v<version>` on the commit you published, so that the version check treats the version as released.
+
+`make bundle` builds and signs the bundle in build/central-bundle.zip without uploading it.
